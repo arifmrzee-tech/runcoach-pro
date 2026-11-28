@@ -6,6 +6,12 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      VERSION_CODE: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -14,8 +20,20 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - run: npm install
       - run: npm run android:add
-      - run: npm run apk:debug
+      - name: Build APK (signed jika kunci tersedia)
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$GITHUB_WORKSPACE/release.jks"
+            export KEYSTORE_PATH="$GITHUB_WORKSPACE/release.jks"
+            node patch-signing.js
+            cd android && ./gradlew assembleRelease
+          else
+            echo "::warning::KEYSTORE_BASE64 belum diisi. Membuat APK debug."
+            cd android && ./gradlew assembleDebug
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: runcoach-pro-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: runcoach-pro-apk
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/apk/debug/*.apk
