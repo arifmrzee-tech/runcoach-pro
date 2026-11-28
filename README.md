@@ -13,7 +13,7 @@ This is a working mobile-first installable web app (PWA) prototype with selectab
 ## Important current limitations
 - Data is stored only in the browser's local storage on this device. Clearing browser/app data may erase it. CSV export is provided for backup.
 - Strava is shown as a planned integration, not connected. A real integration needs a Strava developer app, OAuth authorization, redirect URI, token storage and refresh on a backend.
-- AI chat is not connected yet. The current coach is a transparent local rules engine, not a generative AI model. A production AI coach requires a backend endpoint and API key stored server-side; never ship a secret key inside the APK. The selected race distance is a profile setting in this prototype; individualized periodized training plans for each distance are a future feature and are not yet generated automatically.
+- AI coach: chat built-in and FREE (offline rules engine, `ai.js`). Optional Gemini mode uses the user's own free Google AI Studio key, stored only on the device; falls back to offline automatically. The selected race distance is a profile setting in this prototype; individualized periodized training plans for each distance are a future feature and are not yet generated automatically.
 - No GPS recording, smartwatch sync, cloud account, or push notifications yet.
 
 ## Run locally
@@ -36,3 +36,20 @@ A native signed APK cannot be produced in this workspace because the Android SDK
 
 ## Mode Coach gratis offline
 Evaluasi dan saran Coach Intelligence dihitung secara lokal di browser dari profil dan catatan latihan. Tidak memerlukan API key, kartu kredit, langganan, atau koneksi AI eksternal. Ini adalah analisis berbasis aturan, bukan AI generatif, dan tidak menjamin layanan pihak ketiga gratis selamanya. Strava belum terhubung.
+
+
+## Training Plan Generator (local)
+The app now generates a conservative 8-, 10-, or 12-week outline using recent 28-day training volume when available, selected goal and a chosen level. It provides five scheduled running days and two rest days per week; checkboxes are saved locally. This is a basic rules-based template, not generative AI, medical assessment, or individualized professional coaching. The mileage progression is intentionally conservative. Marathon and ultra goals need separate assessment and qualified coaching, particularly for younger athletes.
+
+
+## AI Coach gratis (v1.1)
+- Tab **AI Coach → Tanya coach**: chat dengan tombol cepat. Default **Offline** (tanpa internet, tanpa API key, tanpa biaya).
+- Opsional **Gemini gratis**: Profil → AI Coach → pilih Gemini, tempel API key dari aistudio.google.com. Kuota/model gratis ditentukan Google dan bisa berubah; bila gagal, otomatis pakai Offline. Ubah nama model di kolom "Model Gemini" jika Google mengganti model.
+- Jangan membagikan APK/file yang sudah berisi key orang lain; key diketik pengguna sendiri di aplikasi.
+
+## Membuat APK (gratis, tanpa Android Studio)
+1. Buat repo GitHub, unggah semua isi folder ini (termasuk `.github`).
+2. Tab **Actions → Build APK → Run workflow**.
+3. Unduh `runcoach-pro-debug-apk` dari hasil workflow, ekstrak, instal `app-debug.apk` di Android (izinkan sumber tidak dikenal).
+
+Atau lokal: `npm install && npm run android:add && npm run apk:debug` (perlu Node 20, JDK 17, Android SDK).

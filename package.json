@@ -1,0 +1,16 @@
+{
+  "name": "runcoach-pro",
+  "version": "1.1.0",
+  "private": true,
+  "scripts": {
+    "web": "node -e \"const fs=require('fs');fs.rmSync('www',{recursive:true,force:true});fs.mkdirSync('www');['index.html','styles.css','app.js','ai.js','sw.js','manifest.webmanifest','icon.svg'].forEach(f=>fs.copyFileSync(f,'www/'+f))\"",
+    "android:add": "npm run web && npx cap add android",
+    "android:sync": "npm run web && npx cap sync android",
+    "apk:debug": "npm run android:sync && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  }
+}

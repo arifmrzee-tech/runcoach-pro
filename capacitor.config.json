@@ -1,0 +1,6 @@
+{
+  "appId": "com.runcoach.pro",
+  "appName": "RUNCOACH PRO",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}
