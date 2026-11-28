@@ -53,3 +53,27 @@ The app now generates a conservative 8-, 10-, or 12-week outline using recent 28
 3. Unduh `runcoach-pro-debug-apk` dari hasil workflow, ekstrak, instal `app-debug.apk` di Android (izinkan sumber tidak dikenal).
 
 Atau lokal: `npm install && npm run android:add && npm run apk:debug` (perlu Node 20, JDK 17, Android SDK).
+
+## Program otomatis dari chat (v1.2)
+Tulis di tab **AI Coach**, misalnya: "aku mau marathon, masih virgin", "5K sub 20 dalam 8 minggu, aku lari 25 km per minggu", "10K sub 40, PB 10k 42:30", "ubah jadi 5 hari". Coach membaca jarak, level, target waktu, jumlah minggu, hari lari/minggu, volume saat ini, dan usia, lalu menyimpan program lengkap di tab **Program**.
+- Mesin: `plan.js` — pace dari VDOT (Daniels), fase Base→Build→Peak→Taper→Lomba, minggu pemulihan tiap 4 minggu, maksimal 2 sesi keras/minggu, cek kelayakan target terhadap Time Trial tercatat.
+- Batas keamanan: ultra tidak dibuatkan program; usia <18 tidak dibuatkan program half/marathon; peringatan jika basis lari belum cukup untuk marathon.
+- Ini berbasis aturan dari prinsip pelatihan baku, BUKAN program yang disahkan pelatih bersertifikat.
+
+## Impor riwayat (v1.3)
+Tab Riwayat → "Impor dari file (GPX / TCX / FIT)". Berjalan offline di HP. Duplikat dilewati, aktivitas non-lari ditolak. Parser FIT hanya diuji dengan file sintetis; jika ada file FIT asli yang gagal, laporkan.
+
+## Coach percakapan (v1.3)
+Offline: tanda bahaya (nyeri dada, sesak, pingsan → hubungi layanan darurat), intake bertahap untuk nyeri/capek/tidak enak badan, dan "analisis mendalam" (rasio beban, porsi sesi keras, efisiensi pace-HR, tidur vs RPE). Mode online (Gemini) opsional untuk obrolan bebas.
+
+## APK bertanda tangan tetap (supaya bisa di-update tanpa hapus data)
+1. GitHub repo → Settings → Secrets and variables → Actions → New repository secret. Buat 4 secret: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` (nilai dari file rahasia, JANGAN diunggah ke repo).
+2. Workflow `build-apk.yml` + `patch-signing.js` membuat `app-release.apk` bertanda tangan tetap dengan versionCode naik tiap build. Tanpa secret, workflow membuat APK debug (tidak bisa di-update di atas versi lama).
+3. Simpan cadangan keystore. Jika hilang, pengguna harus uninstall dulu sebelum memasang versi baru.
+
+## Program lebih lengkap (v1.4)
+- Jarak bebas: 3K, 8K, 10,5K, 15K, 30K, 800/1500/3000 m, selain 5K/10K/half/marathon. Target waktu apa pun (mis. 5K sub 35 atau sub 25) → pace dari VDOT; pelari lambat dapat catatan run-walk.
+- "Pemula dari nol": 12 minggu jalan-lari bertahap menuju lari nonstop 40 menit. "Kebugaran/turun berat badan": program berbasis waktu + kekuatan (tanpa target kalori).
+- Lebih kaya: hill repeats, progression run, sesi kekuatan (A/B/C) dan mobilitas saat taper, tips mingguan, nutrisi long run, catatan cuaca panas.
+- Adaptif: sesi otomatis tercentang dari lari tercatat; "Sesuaikan program dari latihanku" (atau ketik "sesuaikan program") menurunkan beban jika ada nyeri, kepatuhan <60%, atau RPE terlalu tinggi.
+- Tetap: ultra tidak dibuatkan; usia <18 tidak dibuatkan half/marathon; bukan program yang disahkan pelatih bersertifikat.
