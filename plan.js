@@ -303,6 +303,10 @@
           else qText = PICK(level === 'beginner' ? pool.peak_beginner : pool.peak_adv, wi);
         }
         let q2Text = null;
+        if (hasQ && !cut && !isTaper && level !== 'beginner' && phase === 'Base' && D >= 4 && wi >= 2) {
+          qText = PICK(['Tempo ringan 2×6 menit di {T}, jog 2 menit', 'Tempo ringan 3×5 menit di {T}, jog 1 menit'], wi);
+          q2Text = PICK(['Hill repeats 6×45 detik di tanjakan landai (usaha keras terkontrol), jalan/jog turun santai', 'Hill repeats 8×45 detik di tanjakan landai (usaha keras terkontrol), jalan/jog turun santai'], wi);
+        }
         if (hasQ && !cut && !isTaper && level !== 'beginner' && (phase === 'Build' || phase === 'Peak')) {
           const shortD = distKm <= 12.5;
           const tempoText = PICK(TEMPO[shortD ? 'short' : 'long'][phase], qCount);

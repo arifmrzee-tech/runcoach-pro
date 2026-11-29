@@ -90,3 +90,9 @@ Offline: tanda bahaya (nyeri dada, sesak, pingsan → hubungi layanan darurat), 
 ## v1.6.0
 - Program: level menengah/lanjutan (≥4 hari/minggu) mendapat 2 sesi kualitas di fase Build/Peak: Selasa tempo/threshold (tangga 3×5 → 30 menit) dan Kamis interval (tangga 400–1600 m), ditambah long run Minggu. Fartlek dihapus. Tidak pernah ada sesi keras beruntun.
 - UI baru: tema terang/gelap otomatis, tab bawah dengan ikon, kartu ringkasan program (target, pace, progres), minggu bisa dilipat dengan bar komposisi, kartu hari berwarna per jenis sesi (interval/tempo/long/easy/kekuatan/lomba), hari ini disorot; header hanya di Beranda; chat di bagian atas tab Coach.
+
+## v1.6.1
+- Fase Base level menengah/lanjutan (≥4 hari/minggu, mulai minggu ke-2) kini juga punya 2 sesi kualitas: Selasa tempo ringan, Kamis hill repeats.
+
+## v1.6.2
+- Dukungan iPhone sebagai web-app (PWA): ikon apple-touch-icon + meta iOS. Hosting gratis lewat GitHub Pages (Settings → Pages → Deploy from branch → main / root), lalu di Safari: Bagikan → Tambah ke Layar Utama.
