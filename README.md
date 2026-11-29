@@ -86,3 +86,7 @@ Offline: tanda bahaya (nyeri dada, sesak, pingsan → hubungi layanan darurat), 
 
 ## v1.5.1
 - Sesi interval progresif untuk level menengah/lanjutan: tangga 400×8→10, 600×6→10, 800×5→6, 1000×4→5, 1200×4 (5K), dan 800/1000/1200/1600 (10K). Pace + waktu per repetisi dihitung dari VDOT; jumlah repetisi otomatis dikurangi bila volume mingguan belum cukup (total cepat ≤15% volume, maks 4,8 km menengah / 6,4 km lanjutan).
+
+## v1.6.0
+- Program: level menengah/lanjutan (≥4 hari/minggu) mendapat 2 sesi kualitas di fase Build/Peak: Selasa tempo/threshold (tangga 3×5 → 30 menit) dan Kamis interval (tangga 400–1600 m), ditambah long run Minggu. Fartlek dihapus. Tidak pernah ada sesi keras beruntun.
+- UI baru: tema terang/gelap otomatis, tab bawah dengan ikon, kartu ringkasan program (target, pace, progres), minggu bisa dilipat dengan bar komposisi, kartu hari berwarna per jenis sesi (interval/tempo/long/easy/kekuatan/lomba), hari ini disorot; header hanya di Beranda; chat di bagian atas tab Coach.

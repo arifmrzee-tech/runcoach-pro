@@ -90,7 +90,7 @@
   const QUAL = {
     short: { // 5K / 10K
       base_beginner: ['Easy run + strides: 4×20 detik cepat-santai, jalan/jog 40 detik di antaranya'],
-      base_adv: ['Fartlek 6×1 menit lebih cepat / 1 menit santai', 'Fartlek 8×1 menit lebih cepat / 1 menit santai'],
+      base_adv: ['Hill repeats 6×45 detik di tanjakan landai (usaha keras terkontrol), jalan/jog turun santai', 'Tempo ringan 2×6 menit di {T}, jog 2 menit', 'Easy run + strides: 6×20 detik'],
       build_beginner: ['Easy run dengan 10 menit steady di tengah ({M})', 'Tempo ringan 2×6 menit di {T}, jog 2 menit'],
       build_adv: ['Tempo 2×8 menit di {T}, jog 2 menit', 'Hill repeats 6×45 detik di tanjakan landai (usaha keras terkontrol), jalan/jog turun santai', 'Tempo 15 menit non-stop di {T}', 'Interval 6×400 m di {I}, jog 200 m', 'Tempo 2×12 menit di {T}, jog 2 menit'],
       peak5_beginner: ['Interval 5×400 m di {I}, jalan/jog 2 menit'], peak5_adv: ['Interval 5×800 m di {I}, jog 400 m', 'Interval 4×1000 m di {I}, jog 3 menit', 'Interval 6×600 m di {I}, jog 300 m', 'Interval 5×1000 m di {I}, jog 3 menit'],
@@ -98,7 +98,7 @@
     },
     long: { // Half / Marathon
       base_beginner: ['Easy run + strides: 4×20 detik cepat-santai'],
-      base_adv: ['Easy run + strides: 6×20 detik', 'Fartlek 6×1 menit lebih cepat / 1 menit santai'],
+      base_adv: ['Easy run + strides: 6×20 detik', 'Hill repeats 8×45 detik di tanjakan landai, jalan/jog turun santai'],
       build_beginner: ['Easy run + strides: 4×20 detik', 'Steady 15 menit di tengah easy run ({M})', 'Easy run + strides: 4×20 detik', 'Steady 20 menit di tengah easy run ({M})'],
       build_adv: ['Tempo 15 menit di {T} di tengah easy run', 'Hill repeats 8×45 detik di tanjakan landai, jalan/jog turun santai', 'Tempo 2×10 menit di {T}, jog 3 menit', 'Progression run 35–45 menit: 10 menit awal easy, tengah steady ({M}), 10 menit akhir di {T}', 'Steady 30 menit di antara {M} dan {T}', 'Tempo 20 menit non-stop di {T}'],
       peak_beginner: ['Steady 20 menit di tengah easy run ({M})', 'Easy run + strides: 4×20 detik'],
@@ -111,6 +111,19 @@
       : { T: 'usaha nyaman-keras (RPE 7)', I: 'usaha keras (RPE 8–9)', M: 'usaha stabil (RPE 6)' };
     return s.replace(/\{([TIM])\}/g, (_, k) => rep[k]);
   }
+
+  const TEMPO = {
+    short: {
+      Build: ['Threshold 2×8 menit di {T}, jog 2 menit', 'Cruise interval 4×1 km di {T}, jog 60 detik', 'Tempo 15 menit non-stop di {T}', 'Threshold 3×8 menit di {T}, jog 90 detik'],
+      Peak: ['Tempo 20 menit non-stop di {T}', 'Threshold 3×10 menit di {T}, jog 2 menit', 'Cruise interval 5×1 km di {T}, jog 60 detik']
+    },
+    long: {
+      Build: ['Tempo 15 menit di {T} di tengah easy run', 'Threshold 2×10 menit di {T}, jog 3 menit', 'Cruise interval 4×1,6 km di {T}, jog 90 detik', 'Tempo 20 menit non-stop di {T}'],
+      Peak: ['Tempo 25 menit non-stop di {T}', 'Threshold 3×10 menit di {T}, jog 3 menit', 'Cruise interval 5×1,6 km di {T}, jog 90 detik']
+    }
+  };
+  const qKindOf = (t) => /^Interval/.test(t) ? 'Interval' : /^(Tempo|Threshold|Cruise)/.test(t) ? 'Tempo / Threshold' : /^Hill/.test(t) ? 'Hill repeats' : /^(Steady|Race-pace|Progression)/.test(t) ? 'Steady / pace lomba' : 'Easy + strides';
+  const isQual = (k) => k === 'Interval' || k === 'Tempo / Threshold' || k === 'Hill repeats' || k === 'Steady / pace lomba';
 
   /* ---------- tangga interval progresif (400×10, 600×10, 800×6, 1000×5, ...) ---------- */
   const LADDER = {
@@ -289,13 +302,21 @@
           if (distKm <= 10) qText = PICK(level === 'beginner' ? pool[(distKm <= 7.5 ? 'peak5' : 'peak10') + '_beginner'] : pool[(distKm <= 7.5 ? 'peak5' : 'peak10') + '_adv'], wi);
           else qText = PICK(level === 'beginner' ? pool.peak_beginner : pool.peak_adv, wi);
         }
+        let q2Text = null;
         if (hasQ && !cut && !isTaper && level !== 'beginner' && (phase === 'Build' || phase === 'Peak')) {
           const shortD = distKm <= 12.5;
-          const take = shortD ? (phase === 'Peak' || qCount % 2 === 0) : (phase === 'Build' && qCount % 3 === 0);
+          const tempoText = PICK(TEMPO[shortD ? 'short' : 'long'][phase], qCount);
+          let intText = null, ladderUsed = false;
+          if (shortD || phase === 'Build') { intText = ladderSet(distKm, level, phase, ladderN, vol, P); ladderUsed = !!intText; }
+          else intText = cls === 'Marathon' ? 'Race-pace 2×5 km di {M}, jog 1 km santai' : 'Race-pace 2×4 km di {M}, jog 1 km santai';
+          if (!intText) intText = 'Interval 6×400 m di {I}, jog 200 m';
+          if (D >= 4) { qText = tempoText; q2Text = intText; if (ladderUsed) { ladderN++; usedLadder = true; } }
+          else if (qCount % 2 === 0) qText = tempoText;
+          else { qText = intText; if (ladderUsed) { ladderN++; usedLadder = true; } }
           qCount++;
-          if (take) { const lad = ladderSet(distKm, level, phase, ladderN, vol, P); if (lad) { qText = lad; ladderN++; usedLadder = true; } }
         }
-        if (qText && hasQ) { qKind = /Tempo|Steady|Interval|Fartlek|Hill|Progression/.test(qText) ? 'Kualitas' : 'Easy + strides'; qDesc = fillTokens(qText, P) + '. Pemanasan 10–15 menit & pendinginan 10 menit dengan ' + E + '.'; }
+        if (qText && hasQ) { qKind = qKindOf(qText); qDesc = fillTokens(qText, P) + '. Pemanasan 10–15 menit & pendinginan 10 menit dengan ' + E + '.'; }
+        const q2Desc = q2Text ? fillTokens(q2Text, P) + '. Pemanasan 10–15 menit & pendinginan 10 menit dengan ' + E + '.' : null;
 
         // long run description
         let lDesc = 'Long run: lari santai ' + E + '; boleh run-walk (mis. 9 menit lari / 1 menit jalan). Bawa minum.';
@@ -308,16 +329,17 @@
         if (!cut && !isTaper && longKm >= 14) lDesc += ' Latih nutrisi lomba: minum tiap 15–20 menit; bila >75 menit pertimbangkan karbohidrat (gel/pisang/isotonik) sesuai toleransi perutmu.';
         // distribusi km
         const rest = RUN.filter(d => d !== LD && !(cls === 'Ultra' && !cut && !isTaper && (phase === 'Build' || phase === 'Peak') && D >= 4 && d === 5));
-        const hasQuality = qKind === 'Kualitas';
-        const wts = rest.map(d => d === QD ? 1.3 : d === 5 ? 0.75 : 1);
+        const hasQuality = isQual(qKind);
+        const wts = rest.map(d => d === QD ? 1.3 : (d === 3 && q2Desc) ? 1.2 : d === 5 ? 0.75 : 1);
         const b2b = cls === 'Ultra' && !cut && !isTaper && (phase === 'Build' || phase === 'Peak') && D >= 4 && RUN.includes(5);
         const b2bKm = b2b ? r05(longKm * 0.5) : 0;
         const remain = Math.max(0, vol - longKm - b2bKm), totW = wts.reduce((a, x) => a + x, 0);
         rest.forEach((d, k) => {
           const s = sessions[d]; let km = Math.max(2, r05(remain * wts[k] / totW));
-          if (d === QD) { s.kind = qKind; s.desc = qDesc; if (!hasQuality) s.desc = 'Lari santai: ' + E + (qKind === 'Easy + strides' ? '. ' + qDesc : '.'); }
+          if (d === 3 && q2Desc) { s.kind = qKindOf(q2Text); s.desc = q2Desc; }
+          else if (d === QD) { s.kind = qKind; s.desc = qDesc; if (!hasQuality) s.desc = 'Lari santai: ' + E + (qKind === 'Easy + strides' ? '. ' + qDesc : '.'); }
           else { s.kind = d === 5 ? 'Easy pendek' : 'Easy run'; s.desc = 'Lari santai: ' + E + '. Harus bisa bicara dalam kalimat penuh.'; }
-          if (level === 'beginner' && w <= 4 && baseKm < 10 && s.kind !== 'Kualitas') s.desc += ' Gunakan run-walk (mis. 4 menit lari / 1 menit jalan) bila perlu.';
+          if (level === 'beginner' && w <= 4 && baseKm < 10 && !isQual(s.kind)) s.desc += ' Gunakan run-walk (mis. 4 menit lari / 1 menit jalan) bila perlu.';
           s.km = km;
         });
         const ls = sessions[LD]; ls.kind = 'Long run'; ls.km = r05(longKm); ls.desc = lDesc;
@@ -405,7 +427,7 @@
       RUN.forEach(d => {
         const s = sessions[d];
         if (d === 6) { s.kind = 'Lari/jalan panjang'; s.desc = `Santai ${longMin} menit, nikmati. RPE 3–4, bisa bicara.${rw}`; s.km = r05(longMin / 8); }
-        else if (d === 3 && w >= 3 && !cut) { s.kind = 'Variasi'; const v = ['Fartlek: 6×1 menit lebih cepat / 1,5 menit santai', 'Hill: 6×30 detik tanjakan landai, jalan turun santai', 'Strides: 6×20 detik cepat terkontrol setelah easy']; s.desc = `Easy 10 menit → ${v[w % 3]} → easy sampai total ±${easyMin} menit. Pemanasan & pendinginan jalan.`; s.km = r05(easyMin / 8); }
+        else if (d === 3 && w >= 3 && !cut) { s.kind = 'Variasi'; const v = ['Tempo ringan: 8 menit di usaha nyaman-keras (RPE 6) di tengah easy', 'Hill: 6×30 detik tanjakan landai, jalan turun santai', 'Strides: 6×20 detik cepat terkontrol setelah easy']; s.desc = `Easy 10 menit → ${v[w % 3]} → easy sampai total ±${easyMin} menit. Pemanasan & pendinginan jalan.`; s.km = r05(easyMin / 8); }
         else { s.kind = d === 5 ? 'Easy pendek' : 'Easy'; const m = d === 5 ? Math.max(20, easyMin - 10) : easyMin; s.desc = `Lari/jalan santai ±${m} menit (RPE 3–4).${rw}`; s.km = r05(m / 8); }
         longest = Math.max(longest, s.km);
       });
