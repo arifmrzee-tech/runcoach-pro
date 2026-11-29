@@ -112,6 +112,24 @@
     return s.replace(/\{([TIM])\}/g, (_, k) => rep[k]);
   }
 
+  /* ---------- tangga interval progresif (400×10, 600×10, 800×6, 1000×5, ...) ---------- */
+  const LADDER = {
+    short: [[400, 8], [600, 6], [800, 5], [1000, 4], [400, 10], [600, 8], [800, 6], [1000, 5], [600, 10], [1200, 4]],
+    ten: [[800, 5], [1000, 4], [1200, 3], [1000, 5], [800, 6], [1200, 4], [1600, 3], [1000, 6]],
+    long: [[1000, 4], [800, 6], [1200, 4], [1000, 5]]
+  };
+  const REC = { 400: 'jog 200 m (±75–90 dtk)', 600: 'jog 200 m (±90 dtk)', 800: 'jog 400 m (±2 menit)', 1000: 'jog 400 m atau 2–3 menit santai', 1200: 'jog 400 m (±2,5–3 menit)', 1600: 'jog 400 m (±3 menit)' };
+  function ladderSet(distKm, level, phase, n, vol, P) {
+    const seq = distKm <= 7.5 ? LADDER.short : distKm <= 12.5 ? LADDER.ten : LADDER.long;
+    const [m, c0] = seq[Math.min(seq.length - 1, n + (phase === 'Peak' ? 3 : 0))];
+    let c = c0;
+    const cap = Math.min(level === 'advanced' ? 6.4 : 4.8, Math.max(2.4, vol * 0.15));
+    while (c > 3 && m * c / 1000 > cap) c--;
+    if (m * c / 1000 > cap + 0.01) return null;
+    const pace = P ? `pace ${fmtPace(P.I)}/km (±${fmtTime(P.I * m / 1000)} per repetisi)` : 'usaha keras (RPE 8–9)';
+    return `Interval ${c}×${m} m di ${pace}, ${REC[m]}. Total ${(m * c / 1000).toFixed(1)} km cepat. Repetisi pertama jangan terlalu ngebut; yang terakhir harus sama cepat dengan yang pertama`;
+  }
+
   const classify = (d) => d <= 6.5 ? '5K' : d <= 12.5 ? '10K' : d <= 26 ? 'Half Marathon' : d <= 43 ? 'Marathon' : 'Ultra';
   const STRENGTH = [
     'Kekuatan A (±25 mnt): squat 3×12, lunge 3×10/kaki, glute bridge 3×15, calf raise 3×15. Gerakan terkontrol, hentikan bila nyeri.',
@@ -222,6 +240,7 @@
     const RUN = { 3: [1, 3, 6], 4: [1, 3, 5, 6], 5: [0, 1, 3, 5, 6], 6: [0, 1, 2, 3, 5, 6] }[D];
     const QD = 1, LD = 6;
 
+    let qCount = 0, ladderN = 0, usedLadder = false;
     const plan = []; let prevLong = Math.max(4, Math.min(start * 0.35, level === 'beginner' ? 8 : 12)), lastLongBuild = prevLong, longPeak = 0;
     for (let w = 1; w <= W; w++) {
       const isTaper = w > B, isRaceWeek = w === W;
@@ -270,6 +289,12 @@
           if (distKm <= 10) qText = PICK(level === 'beginner' ? pool[(distKm <= 7.5 ? 'peak5' : 'peak10') + '_beginner'] : pool[(distKm <= 7.5 ? 'peak5' : 'peak10') + '_adv'], wi);
           else qText = PICK(level === 'beginner' ? pool.peak_beginner : pool.peak_adv, wi);
         }
+        if (hasQ && !cut && !isTaper && level !== 'beginner' && (phase === 'Build' || phase === 'Peak')) {
+          const shortD = distKm <= 12.5;
+          const take = shortD ? (phase === 'Peak' || qCount % 2 === 0) : (phase === 'Build' && qCount % 3 === 0);
+          qCount++;
+          if (take) { const lad = ladderSet(distKm, level, phase, ladderN, vol, P); if (lad) { qText = lad; ladderN++; usedLadder = true; } }
+        }
         if (qText && hasQ) { qKind = /Tempo|Steady|Interval|Fartlek|Hill|Progression/.test(qText) ? 'Kualitas' : 'Easy + strides'; qDesc = fillTokens(qText, P) + '. Pemanasan 10–15 menit & pendinginan 10 menit dengan ' + E + '.'; }
 
         // long run description
@@ -312,6 +337,7 @@
 
     if (cls === 'Marathon' && distKm >= 40 && longPeak < 24) notes.push(`PERHATIAN: dengan titik awal ini long run terpanjang hanya ±${Math.round(longPeak)} km, belum cukup untuk marathon penuh (ideal 28–32 km). Saran: mulai dari Half Marathon dulu, atau jadwalkan marathon 6–12 bulan lagi. Program tetap bisa dipakai sebagai fondasi.`);
     if (cls === 'Half Marathon' && distKm >= 20 && longPeak < 15) notes.push(`PERHATIAN: long run terpanjang hanya ±${Math.round(longPeak)} km; idealnya ≥16–18 km untuk half marathon. Pertimbangkan durasi lebih panjang atau mulai dari 10K.`);
+    if (usedLadder) notes.push('Sesi interval mengikuti tangga progresif (mis. 400×8 → 400×10, 600×6 → 600×8, 800×5 → 800×6, 1000×4 → 1000×5). Lakukan di lintasan/jalan datar, jaga pace tiap repetisi tetap sama, dan turunkan jumlah repetisi bila nyeri atau sangat lelah.');
     // tanggal (mulai Senin)
     const start0 = nextMonday(o.start || today);
     if (start0 !== (o.start || today)) notes.push(`Program dimulai Senin ${start0} agar hari mingguan cocok.`);

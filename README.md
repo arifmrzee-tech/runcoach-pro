@@ -83,3 +83,6 @@ Offline: tanda bahaya (nyeri dada, sesak, pingsan → hubungi layanan darurat), 
 - Parser target waktu: terima "45", "25 min", "1h45", "1.45", "sub 1 jam"; batas pace lebih ketat (≤12:00/km, ≤15:00/km untuk half+), target setara elite ditolak.
 - Chat: kenali "hm/fm", "100 mil", kalimat pendek seperti "50k" atau "5k 28 menit"; usia <18 selalu dicek.
 - Label versi di bagian bawah aplikasi (cek bahwa semua file terunggah).
+
+## v1.5.1
+- Sesi interval progresif untuk level menengah/lanjutan: tangga 400×8→10, 600×6→10, 800×5→6, 1000×4→5, 1200×4 (5K), dan 800/1000/1200/1600 (10K). Pace + waktu per repetisi dihitung dari VDOT; jumlah repetisi otomatis dikurangi bila volume mingguan belum cukup (total cepat ≤15% volume, maks 4,8 km menengah / 6,4 km lanjutan).
