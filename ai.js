@@ -221,11 +221,15 @@
 
   function parsePlanRequest(text) {
     let q = String(text || '').toLowerCase();
+    q = q.replace(/(\d{1,3}(?:[.,]\d+)?)\s*(?:mil|miles?)\b/g, (_, n) => Math.round(parseFloat(n.replace(',', '.')) * 1.609) + ' km');
     const req0 = {};
     let mm;
     if ((mm = q.match(/(\d{1,3})\s*km\s*(?:per|\/|tiap|dalam)\s*(?:minggu|mgg|pekan)|(?:seminggu|per minggu)\s*(?:lari\s*)?(\d{1,3})\s*km/))) { req0.baseKm = +(mm[1] || mm[2]); q = q.replace(mm[0], ' '); }
     let pbText = null;
-    if ((mm = q.match(/(?:pb|rekor|tercepat|terbaik|best)\D{0,8}(?:\d{1,2} ?(?:k|km)\b)?\D{0,14}(\d{1,2}:\d{2}(?::\d{2})?)/))) { pbText = mm[1]; q = q.replace(mm[0], ' '); }
+    let pbKm = null;
+    if ((mm = q.match(/(?:pb|rekor|tercepat|terbaik|best|time ?trial|tt)\D{0,8}(?:(\d{1,2}(?:[.,]\d{1,2})?) ?(?:k|km|kilo)\b|(800|1500|3000) ?(?:m|meter)\b)?\D{0,14}(\d{1,2}:\d{2}(?::\d{2})?)/))) {
+      pbText = mm[3]; if (mm[1]) pbKm = parseFloat(mm[1].replace(',', '.')); else if (mm[2]) pbKm = +mm[2] / 1000; q = q.replace(mm[0], ' ');
+    }
     let label = null;
     if (/ultra|\b50 ?k\b|\b50 ?km\b|\b100 ?k\b|\b100 ?km\b/.test(q)) label = 'Ultra';
     else if (/marathon|maraton|\bfm\b|\b42 ?k\b|\b42 ?km\b|full marathon/.test(q) && !/half|setengah|21 ?k/.test(q)) label = 'Marathon';
@@ -235,17 +239,19 @@
 
     let distKm = null;
     const dm = q.match(/(\d{1,2}[.,]\d{1,2})\s*(?:k|km|kilo)\b/);
-    if (dm) { const d = parseFloat(dm[1].replace(',', '.')); if (Math.abs(d - 21.0975) < 0.3) label = 'Half Marathon'; else if (Math.abs(d - 42.195) < 0.3) label = 'Marathon'; else if (d > 42.3) label = 'Ultra'; else if (d >= 1.5) { distKm = d; label = d + 'K'; } }
+    if (dm) { const d = parseFloat(dm[1].replace(',', '.')); if (Math.abs(d - 21.0975) < 0.3) label = 'Half Marathon'; else if (Math.abs(d - 42.195) < 0.3) label = 'Marathon'; else if (d > 42.3) { label = 'Ultra'; distKm = d; } else if (d >= 1.5) { distKm = d; label = d + 'K'; } }
     if (!label) {
       const mt = q.match(/\b(800|1500|3000)\s*(?:m|meter)\b/);
       const cm = q.match(/(\d{1,2})\s*(?:k|km|kilo)\b(?!\s*(?:per|tiap|setiap|\/|sehari|seminggu|dalam seminggu))/);
       if (mt) { distKm = +mt[1] / 1000; label = mt[1] + ' m'; }
-      else if (cm) { const d = +cm[1]; if (d > 42.3) label = 'Ultra'; else if (d >= 1.5) { distKm = d; label = d + 'K'; } }
+      else if (cm) { const d = +cm[1]; if (d > 42.3) { label = 'Ultra'; distKm = d; } else if (d >= 1.5) { distKm = d; label = d + 'K'; } }
     }
+    if (label === 'Ultra' && !distKm) { const um = q.match(/\b(4[3-9]|[5-9]\d|100)\s*(?:k|km)\b/); distKm = um ? +um[1] : 50; }
     const starter = /belum (bisa|kuat|mampu) lari|dari nol|nol banget|couch|c25k|tidak pernah lari|belum pernah lari|bisa lari (nonstop|non-stop|terus)|lari 30 menit (tanpa|non ?stop|terus)|baru mulai lari|mau mulai lari|pemula banget/.test(q);
     const fitness = /kebugaran|\bsehat\b|turun (berat|bb)|menurunkan berat|\bdiet\b|kurus|bakar lemak|\bbugar\b|fitness|stamina/.test(q);
     const intent0 = /program|rencana|jadwal|plan|latihan|persiapan|mau|pengen|pingin|ingin|target|ikut|siap|sub[\s-]?\d|di ?bawah|under|buat|bikin|susun/.test(q);
-    const intent = intent0 || starter;
+    const past = /tadi|kemarin|barusan|hari ini|habis|baru saja|selesai|kok|kenapa|mengapa/.test(q);
+    const intent = intent0 || starter || (!past && (/\d{1,2}:\d{2}|\d\s*(?:jam|menit)|\b\d{1,2}\s*h\b|umur|usia|\d\s*tahun/.test(q) || q.trim().split(/\s+/).length <= 3));
     const modify = /ubah|ganti|revisi|jadi|pakai|pake|tambah|kurangi/.test(q);
 
     const req = Object.assign({ label }, req0);
@@ -262,7 +268,7 @@
     const stripped = q.replace(/(\d{1,2})\s*(?:minggu|mgg|pekan|week)/g, ' ').replace(/(\d)\s*(?:hari|x)\s*(?:per\s*minggu|seminggu)/g, ' ').replace(/(\d{1,2})\s*(?:tahun|thn)\b/g, ' ').replace(/\b\d{1,3}(?:[.,]\d{1,2})? ?(?:k|km|kilo)\b/g, ' ').replace(/\b(800|1500|3000) ?(?:m|meter)\b/g, ' ');
     const g = window.PlanEngine.parseGoalTime(stripped, gdist);
     if (g) req.goal = g;
-    if (pbText) { const pg = window.PlanEngine.parseGoalTime(pbText, gdist); if (pg) req.pb = pg.raw; }
+    if (pbText) { const pg = window.PlanEngine.parseGoalTime(pbText, pbKm || gdist); if (pg) { req.pb = pg.raw; if (pbKm) req.pbKm = pbKm; } }
 
     if ((label || req.kind) && intent) { lastReq = Object.assign({}, req); return req; }
     // revisi program sebelumnya ("ubah jadi 5 hari", "pakai 12 minggu")
@@ -275,9 +281,7 @@
 
   function planReply(req, state) {
     const PE = window.PlanEngine;
-    if (req.label === 'Ultra') {
-      return { text: 'Untuk ultra marathon aku tidak membuat program otomatis. Ultra butuh pemeriksaan kesiapan, latihan medan, nutrisi, dan pendampingan pelatih berpengalaman. Kalau mau, aku bisa buatkan program marathon atau half marathon sebagai fondasinya — sebut saja.', source: 'Program' };
-    }
+    if (req.label === 'Ultra' && req.distKm > 100) return { text: 'Jarak di atas 100 km butuh pelatih khusus; aku bisa menyusun sampai 100K. Mau 50K atau 100K?', source: 'Program' };
     const c = buildContext(state);
     if (req.kind === 'starter' || req.kind === 'fitness') {
       const baseK = c.km28 > 0 ? c.km28 / 4 : (req.baseKm || 0);
@@ -290,25 +294,26 @@
       return { text: ls.join('\n\n'), source: 'Program', plan: pl };
     }
     let label = req.label, extra = [];
-    const reqDist = req.distKm || PE.DIST[label];
+    const reqDist = req.distKm || PE.DIST[label] || (label === 'Ultra' ? 50 : 0);
     if (req.age && req.age < 18 && reqDist >= 21) {
       extra.push(`Karena usiamu di bawah 18 tahun, aku tidak menyusun program ${label}. Jarak itu sebaiknya hanya dengan pelatih, orang tua/wali, dan izin dokter. Sebagai gantinya ini program 10K yang lebih aman.`);
       label = '10K'; req = Object.assign({}, req, { goal: null, weeks: null, distKm: null });
     }
-    const dist = req.distKm || PE.DIST[label];
+    const dist = req.distKm || PE.DIST[label] || (label === 'Ultra' ? 50 : 0);
+    if (label === 'Ultra') label = 'Ultra ' + Math.round(dist) + 'K';
     const goalSec = req.goal ? req.goal.sec : null;
-    if (goalSec && (goalSec / dist < 150 || goalSec / dist > 720)) {
+    if (goalSec && !/^Ultra/.test(label) && (goalSec / dist < 150 || goalSec / dist > 720)) {
       return { text: `Target waktu ${PE.fmtTime(goalSec)} untuk ${label} tidak masuk akal (pace ${PE.fmtPace(goalSec / dist)}/km). Tulis ulang dengan format seperti "sub 20", "19:59" (5K/10K) atau "1:45:00", "3 jam 45" (half/marathon).`, source: 'Program' };
     }
     const runs = (state.runs || []).slice();
-    if (req.pb) runs.push({ type: 'Race / Time Trial', distance: dist, duration: req.pb / 60, date: iso(new Date()) });
+    if (req.pb) runs.push({ type: 'Race / Time Trial', distance: req.pbKm || dist, duration: req.pb / 60, date: iso(new Date()) });
     const baseKm = c.km28 > 0 ? c.km28 / 4 : (req.baseKm || 0);
     let level = req.level || 'adaptive';
     if (!req.level && baseKm === 0 && goalSec) { const v = PE.vdotFrom(dist, goalSec); level = v < 38 ? 'beginner' : v < 53 ? 'intermediate' : 'advanced'; }
     let plan;
     try {
       plan = PE.build({ label, distKm: dist, level, weeks: req.weeks, days: req.days, goalSec, baseKm, runs, today: iso(new Date()), start: iso(new Date()) });
-    } catch (e) { return { text: 'Maaf, aku gagal menyusun program itu. Coba sebutkan jarak (misalnya 5K, 8K, 10K, 15K, half, marathon) dan levelmu.', source: 'Program' }; }
+    } catch (e) { if (e && e.message && /Ultra|Target waktu|Jarak/.test(e.message)) return { text: e.message, source: 'Program' }; return { text: 'Maaf, aku gagal menyusun program itu. Coba sebutkan jarak (misalnya 5K, 8K, 10K, 15K, half, marathon) dan levelmu.', source: 'Program' }; }
     if (!req.level) plan.notes.unshift(`Level tidak disebut, jadi kuanggap ${plan.level === 'beginner' ? 'pemula' : plan.level === 'intermediate' ? 'menengah' : 'lanjutan'} (dari ${baseKm > 0 ? 'data larimu' : 'target waktumu'}). Bilang "aku sudah menengah" atau "pemula" untuk mengubah.`);
 
     const lines = [];

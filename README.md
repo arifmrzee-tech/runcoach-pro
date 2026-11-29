@@ -77,3 +77,9 @@ Offline: tanda bahaya (nyeri dada, sesak, pingsan → hubungi layanan darurat), 
 - Lebih kaya: hill repeats, progression run, sesi kekuatan (A/B/C) dan mobilitas saat taper, tips mingguan, nutrisi long run, catatan cuaca panas.
 - Adaptif: sesi otomatis tercentang dari lari tercatat; "Sesuaikan program dari latihanku" (atau ketik "sesuaikan program") menurunkan beban jika ada nyeri, kepatuhan <60%, atau RPE terlalu tinggi.
 - Tetap: ultra tidak dibuatkan; usia <18 tidak dibuatkan half/marathon; bukan program yang disahkan pelatih bersertifikat.
+
+## v1.5.0
+- Perbaikan mesin: back-to-back ultra tidak lagi menggelembungkan volume mingguan; half marathon pemula basis rendah otomatis 20 minggu dengan long run lebih tinggi.
+- Parser target waktu: terima "45", "25 min", "1h45", "1.45", "sub 1 jam"; batas pace lebih ketat (≤12:00/km, ≤15:00/km untuk half+), target setara elite ditolak.
+- Chat: kenali "hm/fm", "100 mil", kalimat pendek seperti "50k" atau "5k 28 menit"; usia <18 selalu dicek.
+- Label versi di bagian bawah aplikasi (cek bahwa semua file terunggah).

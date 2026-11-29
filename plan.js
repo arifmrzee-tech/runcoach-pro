@@ -11,7 +11,8 @@
   const CFG = {
     '5K': { minW: { beginner: 6, intermediate: 6, advanced: 6 }, defW: { beginner: 8, intermediate: 8, advanced: 8 }, peak: { beginner: 25, intermediate: 40, advanced: 55 }, longCap: { beginner: 9, intermediate: 12, advanced: 14 }, longFrac: 0.35, taper: 1, floor: 8, race: [4, 4, 2.5] },
     '10K': { minW: { beginner: 8, intermediate: 8, advanced: 8 }, defW: { beginner: 10, intermediate: 10, advanced: 10 }, peak: { beginner: 32, intermediate: 50, advanced: 65 }, longCap: { beginner: 13, intermediate: 16, advanced: 18 }, longFrac: 0.35, taper: 1, floor: 10, race: [5, 4, 3] },
-    'Half Marathon': { minW: { beginner: 10, intermediate: 10, advanced: 10 }, defW: { beginner: 14, intermediate: 12, advanced: 12 }, peak: { beginner: 38, intermediate: 55, advanced: 70 }, longCap: { beginner: 18, intermediate: 21, advanced: 24 }, longFrac: 0.38, taper: 2, floor: 14, race: [5, 5, 3] },
+    'Half Marathon': { minW: { beginner: 10, intermediate: 10, advanced: 10 }, defW: { beginner: 14, intermediate: 12, advanced: 12 }, peak: { beginner: 38, intermediate: 55, advanced: 70 }, longCap: { beginner: 18, intermediate: 21, advanced: 24 }, longFrac: 0.43, taper: 2, floor: 14, race: [5, 5, 3] },
+    'Ultra': { minW: { beginner: 20, intermediate: 20, advanced: 20 }, defW: { beginner: 22, intermediate: 20, advanced: 20 }, peak: { beginner: 60, intermediate: 75, advanced: 95 }, longCap: { beginner: 30, intermediate: 32, advanced: 38 }, longFrac: 0.38, taper: 3, floor: 30, race: [8, 6, 4] },
     'Marathon': { minW: { beginner: 16, intermediate: 14, advanced: 12 }, defW: { beginner: 20, intermediate: 16, advanced: 16 }, peak: { beginner: 48, intermediate: 65, advanced: 80 }, longCap: { beginner: 30, intermediate: 32, advanced: 35 }, longFrac: 0.42, taper: 3, floor: 16, race: [6, 5, 3] }
   };
 
@@ -56,13 +57,16 @@
 
   /* ---------- parser target waktu ---------- */
   function parseGoalTime(text, distKm) {
-    const t = String(text || '').toLowerCase();
+    let t = String(text || '').toLowerCase().trim();
+    if (/^\d{1,2}[.,]\d{2}$/.test(t)) t = t.replace(/[.,]/, ':');
     const strict = /(^|\s)(sub|di ?bawah|under)[\s-]*\d/.test(t);
     let m, sec = null;
-    if (strict && (m = t.match(/(?:sub|di ?bawah|under)[\s-]*(\d{1,2}):(\d{2})(?::(\d{2}))?/))) sec = m[3] !== undefined ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : (distKm >= 21 ? (+m[1]) * 3600 + (+m[2]) * 60 : (+m[1]) * 60 + (+m[2]));
+    if (strict && (m = t.match(/(?:sub|di ?bawah|under)[\s-]*(\d{1,2})\s*(?:jam|j|h)(?![a-z])(?:\s*(\d{1,2})\s*(?:menit|mnt|min|m)?(?![a-z]))?/))) sec = (+m[1]) * 3600 + (+(m[2] || 0)) * 60;
+    else if (strict && (m = t.match(/(?:sub|di ?bawah|under)[\s-]*(\d{1,2}):(\d{2})(?::(\d{2}))?/))) sec = m[3] !== undefined ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : (distKm >= 21 ? (+m[1]) * 3600 + (+m[2]) * 60 : (+m[1]) * 60 + (+m[2]));
     else if (strict && (m = t.match(/(?:sub|di ?bawah|under)[\s-]*(\d{1,3})\b(?!:)/))) { const n = +m[1]; sec = (distKm >= 21 && n <= 7) ? n * 3600 : n * 60; }
-    else if ((m = t.match(/(\d{1,2})\s*jam(?:\s*(\d{1,2})\s*(?:menit|mnt)?)?/))) sec = (+m[1]) * 3600 + (+(m[2] || 0)) * 60;
-    else if ((m = t.match(/(\d{1,3})\s*(?:menit|mnt)\b/))) sec = (+m[1]) * 60;
+    else if ((m = t.match(/(\d{1,2})\s*(?:jam|j|h)(?![a-z])(?:\s*(\d{1,2})\s*(?:menit|mnt|min|m)?(?![a-z]))?/))) sec = (+m[1]) * 3600 + (+(m[2] || 0)) * 60;
+    else if ((m = t.match(/(\d{1,3})\s*(?:menit|mnt|min)\b/))) sec = (+m[1]) * 60;
+    else if ((m = t.match(/^(\d{1,3})$/))) { const n = +m[1]; sec = (distKm >= 21 && n <= 7) ? n * 3600 : n * 60; }
     else if ((m = t.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/))) {
       if (m[3] !== undefined) sec = (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]);
       else sec = distKm >= 21 ? (+m[1]) * 3600 + (+m[2]) * 60 : (+m[1]) * 60 + (+m[2]);
@@ -70,12 +74,14 @@
       const n = +m[1]; sec = (distKm >= 21 && n <= 7) ? n * 3600 : n * 60;
     }
     if (!sec || sec <= 0) return null;
+    // "1:40" untuk 10K+ yang terbaca 1 mnt 40 dtk (mustahil) -> artikan 1 jam 40 menit
+    if (distKm >= 8 && sec / distKm < 150 && (m = t.match(/(\d{1,2}):(\d{2})(?![\d:])/)) && !/jam|menit|mnt/.test(t)) { const alt = (+m[1]) * 3600 + (+m[2]) * 60; if (alt / distKm >= 150 && alt / distKm <= 900) sec = alt; }
     return { sec: strict ? Math.floor(sec * 0.995) : sec, strict, raw: sec };
   }
 
   function inferLevel(label, baseKm, hasData) {
     if (!hasData) return 'beginner';
-    const th = { '5K': [12, 35], '10K': [15, 40], 'Half Marathon': [20, 45], 'Marathon': [25, 50] }[label];
+    const th = { '5K': [12, 35], '10K': [15, 40], 'Half Marathon': [20, 45], 'Marathon': [25, 50], 'Ultra': [30, 55] }[label];
     return baseKm < th[0] ? 'beginner' : baseKm < th[1] ? 'intermediate' : 'advanced';
   }
 
@@ -106,7 +112,7 @@
     return s.replace(/\{([TIM])\}/g, (_, k) => rep[k]);
   }
 
-  const classify = (d) => d <= 6.5 ? '5K' : d <= 12.5 ? '10K' : d <= 26 ? 'Half Marathon' : 'Marathon';
+  const classify = (d) => d <= 6.5 ? '5K' : d <= 12.5 ? '10K' : d <= 26 ? 'Half Marathon' : d <= 43 ? 'Marathon' : 'Ultra';
   const STRENGTH = [
     'Kekuatan A (±25 mnt): squat 3×12, lunge 3×10/kaki, glute bridge 3×15, calf raise 3×15. Gerakan terkontrol, hentikan bila nyeri.',
     'Kekuatan B (±20 mnt): plank 3×40 dtk, side plank 3×25 dtk/sisi, dead bug 3×10, back extension 2×12.',
@@ -125,17 +131,28 @@
   /* ---------- builder utama ---------- */
   function build(o) {
     const label = o.label, distKm = Number(o.distKm) || DIST[label];
-    if (!distKm || distKm < 0.8 || distKm > 43) throw new Error('Jarak tidak didukung: ' + label);
+    if (!distKm || distKm < 0.8 || distKm > 100) throw new Error('Jarak tidak didukung (0,8–100 km): ' + label);
     const cls = CFG[label] ? label : classify(distKm), cfg = CFG[cls];
     const notes = [];
     const today = o.today || iso(new Date());
     const baseKm = Math.max(0, Number(o.baseKm) || 0);
     const hasData = baseKm > 0;
     const level = o.level && o.level !== 'adaptive' ? o.level : inferLevel(cls, baseKm, hasData);
+    if (o.goalSec && cls !== 'Ultra' && (o.goalSec / distKm < 150 || o.goalSec / distKm > (distKm >= 21 ? 900 : 720)))
+      throw new Error(`Target waktu ${fmtTime(o.goalSec)} untuk ${Math.round(distKm * 10) / 10} km tidak masuk akal (pace ${fmtPace(o.goalSec / distKm)}/km). Contoh benar: 5K "25:00" atau "sub 25"; 10K "50:00"; half "1:50:00" atau "1:50"; marathon "4:00:00" atau "4 jam". Kalau targetnya lebih lambat dari lari santai biasa, pilih program "Pemula dari nol" dulu.`);
+    if (o.goalSec && cls !== 'Ultra' && vdotFrom(distKm, o.goalSec) > 80)
+      throw new Error(`Target ${fmtTime(o.goalSec)} untuk ${Math.round(distKm * 10) / 10} km setara level elite dunia. Periksa lagi format waktunya (menit:detik untuk 5K/10K, jam:menit:detik untuk half/marathon).`);
+    if (cls === 'Ultra') {
+      if (level === 'beginner' || (hasData && baseKm < 20))
+        throw new Error('Ultra butuh pengalaman: idealnya sudah pernah marathon/half dan rutin ≥30 km per minggu. Mulailah dari Marathon atau Half Marathon dulu. Jika kamu memang sudah berpengalaman, pilih level Menengah/Lanjutan dan isi data larimu.');
+      if (distKm > 100) throw new Error('Jarak di atas 100 km perlu pelatih khusus.');
+    }
 
     const lowBaseMar = cls === 'Marathon' && level === 'beginner' && baseKm < 15;
-    let W = Number(o.weeks) || (lowBaseMar ? 24 : cfg.defW[level]);
+    const lowBaseHalf = cls === 'Half Marathon' && level === 'beginner' && baseKm < 12;
+    let W = Number(o.weeks) || (lowBaseMar ? 24 : lowBaseHalf ? 20 : cfg.defW[level]);
     if (lowBaseMar && !o.weeks) notes.push('Karena basis larimu masih rendah, program marathon diperpanjang menjadi 24 minggu.');
+    if (lowBaseHalf && !o.weeks) notes.push('Karena basis larimu masih rendah, program half marathon diperpanjang menjadi 20 minggu agar long run bisa naik bertahap ke 16–18 km.');
     if (W < cfg.minW[level]) { notes.push(`Untuk ${label} level ${level} dibutuhkan minimal ${cfg.minW[level]} minggu agar aman; durasi dinaikkan dari ${W}.`); W = cfg.minW[level]; }
     if (W > 24) W = 24;
     const D = Math.max(3, Math.min(6, Number(o.days) || (level === 'beginner' ? 4 : 5)));
@@ -144,6 +161,7 @@
     // Pace
     let P = null, goalSec = o.goalSec || null, vdot = null, feas = null;
     const best = bestVdot(o.runs, today);
+    if (cls === 'Ultra' && goalSec) { notes.push('Ultra dijalankan berdasarkan usaha (RPE), jalan di tanjakan, dan waktu di kaki, bukan pace; target waktu tidak dipakai menghitung pace.'); goalSec = null; }
     if (goalSec) {
       let gv = vdotFrom(distKm, goalSec);
       if (best) {
@@ -154,7 +172,10 @@
           notes.push(`Target ${fmtTime(goalSec)} terlihat terlalu jauh dari lari terbaikmu (${best.km} km dalam ${fmtTime(best.sec)}) untuk ${W} minggu. Program memakai target antara ${fmtTime(realistic)}. Jika latihan berjalan baik dan Time Trial baru lebih cepat, buat ulang program dengan target awalmu.`);
           goalSec = realistic; gv = vdotFrom(distKm, goalSec);
         } else feas = { ok: true };
-      } else notes.push('Belum ada catatan "Race / Time Trial" ≥3 km, jadi kelayakan target belum bisa dicek. Catat satu Time Trial lalu buat ulang program agar pace lebih akurat.');
+      } else {
+        notes.push('Belum ada catatan "Race / Time Trial" ≥3 km, jadi kelayakan target belum bisa dicek. Catat satu Time Trial lalu buat ulang program agar pace lebih akurat.');
+        if (!hasData && level === 'beginner' && gv > 45) notes.push('PERHATIAN: target ini setara pelari yang sudah terlatih (VDOT ' + Math.round(gv) + '), padahal kamu memilih level pemula tanpa data lari. Pertimbangkan target yang lebih santai dulu atau lakukan Time Trial untuk mengukur kemampuan.');
+      }
       vdot = gv; P = pacesFromVdot(vdot, goalSec / distKm);
     } else if (best) {
       vdot = best.vdot; P = pacesFromVdot(vdot, null);
@@ -166,6 +187,10 @@
     if (slow) notes.push('Target ini setara pelari yang masih membangun dasar. Pace easy memang pelan; selang-seling jalan dan lari sepenuhnya boleh, dan itu bukan kegagalan.');
     if (distKm < 3) notes.push('Untuk jarak di bawah 3 km (mis. 800/1500 m) program ini membangun dasar aerobik dan kecepatan umum. Latihan lintasan spesifik sebaiknya bersama pelatih.');
     const E = (P ? `pace ${fmtPace(P.easyFast)}–${fmtPace(P.easySlow)}/km` : 'usaha mudah (RPE 3–4, bisa bicara)') + (slow ? ' (boleh selang-seling jalan)' : '');
+    if (cls === 'Ultra') {
+      notes.push('Ultra: latih makan-minum dan perlengkapan (rompi hidrasi, sepatu medan) di long run; jalan di tanjakan itu strategi, bukan kelemahan. Pemeriksaan kesehatan sebelum mulai sangat disarankan.');
+      if (distKm > 60) notes.push('Untuk ' + Math.round(distKm) + ' km program ini hanya kerangka dasar; susun strategi lomba, pos bantuan, dan perlengkapan bersama pelari/pelatih ultra berpengalaman.');
+    }
     notes.push('Cuaca panas/lembap: tambahkan 10–20 detik/km pada pace, utamakan usaha (RPE) daripada angka, dan bawa minum.');
 
     // Volume awal
@@ -217,7 +242,7 @@
           s.km = km; s.desc = (k === 2 ? 'Lari sangat ringan, 4 strides pendek. ' : '') + 'Lari santai: ' + E + '.';
         });
         const rs = sessions[LD]; rs.kind = '★ HARI LOMBA'; rs.km = Math.round(distKm * 10) / 10;
-        rs.desc = `LOMBA ${label}${goalSec ? ', target ' + fmtTime(goalSec) + ' (pace ' + fmtPace(goalSec / distKm) + '/km)' : ''}. Mulai 5–10 detik/km lebih santai dari target pada kilometer awal. Jangan coba sepatu/makanan baru. Nikmati!`;
+        rs.desc = cls === 'Ultra' ? `LOMBA ULTRA ${Math.round(distKm)} km. Mulai sangat santai, jalan di tanjakan, makan-minum terjadwal sejak jam pertama, pantau perlengkapan wajib. Tujuan utama: finis sehat.` : `LOMBA ${label}${goalSec ? ', target ' + fmtTime(goalSec) + ' (pace ' + fmtPace(goalSec / distKm) + '/km)' : ''}. Mulai 5–10 detik/km lebih santai dari target pada kilometer awal. Jangan coba sepatu/makanan baru. Nikmati!`;
       } else {
         // long run
         let longKm;
@@ -257,10 +282,12 @@
 
         if (!cut && !isTaper && longKm >= 14) lDesc += ' Latih nutrisi lomba: minum tiap 15–20 menit; bila >75 menit pertimbangkan karbohidrat (gel/pisang/isotonik) sesuai toleransi perutmu.';
         // distribusi km
-        const rest = RUN.filter(d => d !== LD);
+        const rest = RUN.filter(d => d !== LD && !(cls === 'Ultra' && !cut && !isTaper && (phase === 'Build' || phase === 'Peak') && D >= 4 && d === 5));
         const hasQuality = qKind === 'Kualitas';
         const wts = rest.map(d => d === QD ? 1.3 : d === 5 ? 0.75 : 1);
-        const remain = Math.max(0, vol - longKm), totW = wts.reduce((a, x) => a + x, 0);
+        const b2b = cls === 'Ultra' && !cut && !isTaper && (phase === 'Build' || phase === 'Peak') && D >= 4 && RUN.includes(5);
+        const b2bKm = b2b ? r05(longKm * 0.5) : 0;
+        const remain = Math.max(0, vol - longKm - b2bKm), totW = wts.reduce((a, x) => a + x, 0);
         rest.forEach((d, k) => {
           const s = sessions[d]; let km = Math.max(2, r05(remain * wts[k] / totW));
           if (d === QD) { s.kind = qKind; s.desc = qDesc; if (!hasQuality) s.desc = 'Lari santai: ' + E + (qKind === 'Easy + strides' ? '. ' + qDesc : '.'); }
@@ -269,6 +296,11 @@
           s.km = km;
         });
         const ls = sessions[LD]; ls.kind = 'Long run'; ls.km = r05(longKm); ls.desc = lDesc;
+        if (cls === 'Ultra' && !cut && !isTaper && (phase === 'Build' || phase === 'Peak') && D >= 4 && RUN.includes(5)) {
+          const b = sessions[5]; b.kind = 'Long run hari-1 (back-to-back)'; b.km = b2bKm;
+          b.desc = 'Lari santai panjang sehari sebelum long run, melatih kaki lelah. Pace sangat nyaman (' + E + '), jalan di tanjakan, latih makan-minum.';
+          ls.desc += ' Dijalankan setelah lari panjang kemarin: mulai pelan.';
+        }
       }
       // sesi kekuatan / mobilitas di hari istirahat
       const free = [2, 4].filter(d => !RUN.includes(d));
