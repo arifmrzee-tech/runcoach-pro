@@ -1,6 +1,6 @@
 {
   "name": "runcoach-pro",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "private": true,
   "scripts": {
     "web": "node -e \"const fs=require('fs');fs.rmSync('www',{recursive:true,force:true});fs.mkdirSync('www');['index.html','styles.css','app.js','ai.js','plan.js','importer.js','sw.js','manifest.webmanifest','icon.svg','icon-180.png'].forEach(f=>fs.copyFileSync(f,'www/'+f))\"",

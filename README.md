@@ -96,3 +96,6 @@ Offline: tanda bahaya (nyeri dada, sesak, pingsan → hubungi layanan darurat), 
 
 ## v1.6.2
 - Dukungan iPhone sebagai web-app (PWA): ikon apple-touch-icon + meta iOS. Hosting gratis lewat GitHub Pages (Settings → Pages → Deploy from branch → main / root), lalu di Safari: Bagikan → Tambah ke Layar Utama.
+
+## v1.6.3
+- Label versi dipindah ke header (sebelumnya tertutup tab bawah).
